@@ -1,0 +1,434 @@
+<!-- ... existing code ... -->
+            <!-- 底部操作控制按鈕列 -->
+            <div class="p-3 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200 dark:border-darkBorder grid grid-cols-5 gap-1.5">
+                <button onclick="undoMove()" id="undoBtn" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-[11px] font-medium transition disabled:opacity-40 disabled:pointer-events-none" title="悔棋">
+                    <i class="fa-solid fa-rotate-left text-sm mb-1"></i>
+                    <span>悔棋</span>
+                </button>
+                
+                <button onclick="flipBoard()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-[11px] font-medium transition" title="翻轉視角">
+                    <i class="fa-solid fa-retweet text-sm mb-1"></i>
+                    <span>翻轉</span>
+                </button>
+
+                <button onclick="offerDraw()" id="drawBtn" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-[11px] font-medium transition" title="提和">
+                    <i class="fa-solid fa-handshake text-sm mb-1"></i>
+                    <span>和局</span>
+                </button>
+
+                <button onclick="resignGame()" id="resignBtn" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-[11px] font-medium transition" title="認輸">
+                    <i class="fa-solid fa-flag text-sm mb-1"></i>
+                    <span>認輸</span>
+                </button>
+
+                <button onclick="forceResetGame()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-[11px] font-medium transition" title="強制重啟/解除卡死">
+                    <i class="fa-solid fa-arrows-rotate text-sm mb-1"></i>
+                    <span>重啟</span>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 兵升變 (Pawn Promotion) 選擇視窗 (z-[100] 確保層級最高) -->
+    <div id="promotionModal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-darkCard rounded-2xl p-5 max-w-xs w-full shadow-2xl border border-slate-200 dark:border-darkBorder text-center transform transition-all">
+            <h3 class="font-bold text-lg mb-1">兵升變 (Promotion)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">請選擇要升變成的棋子</p>
+            <div id="promotionChoices" class="grid grid-cols-4 gap-2 mb-3">
+                <!-- 由 JS 動態填入皇后、城堡、主教、騎士 -->
+            </div>
+            <button type="button" onclick="cancelPromotion()" class="w-full py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                取消選擇
+            </button>
+        </div>
+    </div>
+<!-- ... existing code ... -->
+                    } else if (type === 'gameOver') {
+                        // 對局結束和弦提示
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(440, now);
+                        osc.frequency.setValueAtTime(554.37, now + 0.12);
+                        osc.frequency.setValueAtTime(659.25, now + 0.24);
+                        gain.gain.setValueAtTime(0.35, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+                        osc.start(now);
+                        osc.stop(now + 0.55);
+                    } else if (type === 'promote') {
+                        // 升變清脆上升音
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(440, now);
+                        osc.frequency.setValueAtTime(660, now + 0.08);
+                        osc.frequency.setValueAtTime(880, now + 0.16);
+                        gain.gain.setValueAtTime(0.3, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                    }
+                } catch (e) {
+                    // 忽略瀏覽器自動播放限制錯誤
+                }
+            }
+        }
+        const sfx = new SoundEffects();
+<!-- ... existing code ... -->
+            // 取得完全合法的移動列表 (過濾會使己方國王被將軍的步法，全程在深拷貝狀態上模擬)
+            getLegalMoves(color = this.turn) {
+                const legalMoves = [];
+                const backup = this.cloneState();
+                try {
+                    for (let r = 0; r < 8; r++) {
+                        for (let c = 0; c < 8; c++) {
+                            const p = this.board[r][c];
+                            if (p && p[0] === color) {
+                                const pseudo = this.generatePseudoMoves(r, c);
+                                for (const move of pseudo) {
+                                    const stepBackup = this.cloneState();
+                                    try {
+                                        this.applyMoveRaw(move);
+                                        if (!this.isInCheck(color)) {
+                                            legalMoves.push(move);
+                                        }
+                                    } finally {
+                                        this.restoreState(stepBackup);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error('getLegalMoves 計算例外:', err);
+                    this.restoreState(backup);
+                }
+                return legalMoves;
+            }
+
+            // 純粹執行棋盤狀態變更 (供 AI 搜尋與合法性檢查使用，含邊界防護)
+            applyMoveRaw(move) {
+                if (!move || !move.from || !move.to || !move.piece) return;
+                const { from, to, piece, promotion, enPassant, castling, doublePawn } = move;
+                if (!this.inBounds(from.r, from.c) || !this.inBounds(to.r, to.c)) return;
+
+                const color = piece[0];
+                const type = piece[1];
+
+                // 移動棋子
+                this.board[to.r][to.c] = promotion ? (color + promotion) : piece;
+                this.board[from.r][from.c] = null;
+
+                // 吃過路兵移除被吃掉的兵
+                if (enPassant && this.inBounds(from.r, to.c)) {
+                    this.board[from.r][to.c] = null;
+                }
+
+                // 王車易位移動城堡
+                if (castling === 'K' && this.inBounds(from.r, 5) && this.inBounds(from.r, 7)) {
+                    this.board[from.r][5] = color + 'R';
+                    this.board[from.r][7] = null;
+                } else if (castling === 'Q' && this.inBounds(from.r, 3) && this.inBounds(from.r, 0)) {
+                    this.board[from.r][3] = color + 'R';
+                    this.board[from.r][0] = null;
+                }
+
+                // 更新易位權利
+                if (type === 'K') {
+                    this.castling[color + 'K'] = false;
+                    this.castling[color + 'Q'] = false;
+                }
+                if (from.r === 7 && from.c === 0) this.castling.wQ = false;
+                if (from.r === 7 && from.c === 7) this.castling.wK = false;
+                if (from.r === 0 && from.c === 0) this.castling.bQ = false;
+                if (from.r === 0 && from.c === 7) this.castling.bK = false;
+                if (to.r === 7 && to.c === 0) this.castling.wQ = false;
+                if (to.r === 7 && to.c === 7) this.castling.wK = false;
+                if (to.r === 0 && to.c === 0) this.castling.bQ = false;
+                if (to.r === 0 && to.c === 7) this.castling.bK = false;
+
+                // 更新吃過路兵目標格
+                if (doublePawn) {
+                    this.enPassant = { r: (from.r + to.r) / 2, c: from.c };
+                } else {
+                    this.enPassant = null;
+                }
+
+                // 切換回合
+                if (color === 'b') this.fullMoveNumber++;
+                this.turn = color === 'w' ? 'b' : 'w';
+            }
+
+            // 正式執行一步棋 (記錄歷史、生成代數記譜、檢查勝負，含例外防護)
+            makeMove(move) {
+                if (!move) return { inCheck: false, gameOver: this.gameOver, result: this.result };
+
+                const stateBefore = this.cloneState();
+                let san = '';
+                try {
+                    san = this.toSAN(move);
+                } catch (e) {
+                    console.warn('SAN 記譜生成失敗，使用簡易座標:', e);
+                    const files = 'abcdefgh';
+                    const ranks = '87654321';
+                    san = `${files[move.from.c]}${ranks[move.from.r]}-${files[move.to.c]}${ranks[move.to.r]}`;
+                }
+
+                this.history.push({
+                    state: stateBefore,
+                    move,
+                    san
+                });
+
+                this.applyMoveRaw(move);
+
+                const nextLegal = this.getLegalMoves(this.turn);
+                const inCheck = this.isInCheck(this.turn);
+
+                let suffix = '';
+                if (nextLegal.length === 0) {
+                    this.gameOver = true;
+                    if (inCheck) {
+                        suffix = '#';
+                        const winner = this.turn === 'w' ? '黑方' : '白方';
+                        this.result = { winner, reason: '將死 (Checkmate)', type: 'checkmate' };
+                    } else {
+                        this.result = { winner: null, reason: '逼和 (Stalemate)', type: 'stalemate' };
+                    }
+                } else if (inCheck) {
+                    suffix = '+';
+                }
+
+                this.moveLog.push({
+                    moveNumber: stateBefore.fullMoveNumber,
+                    color: move.piece[0],
+                    san: san + suffix,
+                    move
+                });
+
+                return {
+                    inCheck,
+                    gameOver: this.gameOver,
+                    result: this.result
+                };
+            }
+<!-- ... existing code ... -->
+        // 初始化頁面
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            bindBoardDelegation();
+            renderBoard();
+            updateUI();
+        });
+
+        // 使用事件委派綁定棋盤點擊，避免每次 renderBoard 重建監聽器造成遺失或重複
+        function bindBoardDelegation() {
+            const boardEl = document.getElementById('chessboard');
+            if (!boardEl || boardEl.dataset.bound === 'true') return;
+            boardEl.addEventListener('click', (e) => {
+                const sq = e.target.closest('.square');
+                if (!sq) return;
+                const r = parseInt(sq.dataset.r, 10);
+                const c = parseInt(sq.dataset.c, 10);
+                if (!Number.isNaN(r) && !Number.isNaN(c)) {
+                    handleSquareClick(r, c);
+                }
+            });
+            boardEl.dataset.bound = 'true';
+        }
+<!-- ... existing code ... -->
+                // 繪製合法移動提示點 / 吃子光環
+                const targetMoves = legalMovesForSelected.filter(m => m.to.r === r && m.to.c === c);
+                if (targetMoves.length > 0) {
+                    const isCapture = Boolean(piece) || targetMoves[0].enPassant;
+                    const indicator = document.createElement('div');
+                    indicator.className = isCapture ? 'capture-ring' : 'move-dot';
+                    sq.appendChild(indicator);
+                }
+
+                boardEl.appendChild(sq);
+            }
+        }
+
+        // 點擊棋盤格處理 (含嚴格狀態機防卡死保護)
+        function handleSquareClick(r, c) {
+            try {
+                if (engine.gameOver) return;
+
+                // 雙人同機模式下，絕對不允許 isAIThinking 鎖定操作
+                if (gameSettings.mode === 'pvp') {
+                    isAIThinking = false;
+                } else if (isAIThinking || engine.turn !== gameSettings.playerColor) {
+                    return;
+                }
+
+                // 若升變選單正在開啟，忽略背後棋盤點擊
+                if (pendingPromotionMoves && pendingPromotionMoves.length > 0) {
+                    return;
+                }
+
+                // 檢查是否點擊了已選中棋子的合法目標格
+                const matchingMoves = legalMovesForSelected.filter(m => m.to.r === r && m.to.c === c);
+                if (matchingMoves.length > 0) {
+                    // 檢查是否為兵升變 (會有多個不同 promotion 屬性的步法)
+                    if (matchingMoves.length > 1 && matchingMoves[0].promotion) {
+                        openPromotionModal(matchingMoves);
+                    } else {
+                        executePlayerMove(matchingMoves[0]);
+                    }
+                    return;
+                }
+
+                // 否則嘗試選取己方棋子 (無縫切換選取)
+                const clickedPiece = engine.board[r] ? engine.board[r][c] : null;
+                if (clickedPiece && clickedPiece[0] === engine.turn) {
+                    if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+                        // 取消選取
+                        selectedSquare = null;
+                        legalMovesForSelected = [];
+                    } else {
+                        selectedSquare = { r, c };
+                        const allLegal = engine.getLegalMoves(engine.turn);
+                        legalMovesForSelected = allLegal.filter(m => m.from.r === r && m.from.c === c);
+                    }
+                    renderBoard();
+                } else {
+                    // 點擊非法格子或空位，清除選取狀態而非卡住
+                    selectedSquare = null;
+                    legalMovesForSelected = [];
+                    renderBoard();
+                }
+            } catch (err) {
+                console.error('handleSquareClick 發生例外，已重置選取狀態:', err);
+                selectedSquare = null;
+                legalMovesForSelected = [];
+                isAIThinking = false;
+                renderBoard();
+            }
+        }
+
+        // 執行一步棋並觸發音效與 AI 回應
+        function executePlayerMove(move) {
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            pendingPromotionMoves = null;
+
+            const outcome = engine.makeMove(move);
+            playMoveSound(move, outcome);
+
+            // 若為計時模式，第一步走完後啟動計時器
+            if (gameSettings.timeControl > 0 && !timerInterval && !engine.gameOver) {
+                startTimer();
+            }
+
+            renderBoard();
+            updateUI();
+
+            if (outcome.gameOver) {
+                handleGameOver(outcome.result);
+                return;
+            }
+
+            // 輪到電腦 AI 思考 (雙人同機模式絕不觸發)
+            if (gameSettings.mode === 'ai' && engine.turn !== gameSettings.playerColor) {
+                triggerAIMove();
+            } else {
+                isAIThinking = false;
+            }
+        }
+
+        function playMoveSound(move, outcome) {
+            if (outcome.gameOver) {
+                sfx.play('gameOver');
+            } else if (outcome.inCheck) {
+                sfx.play('check');
+            } else if (move.promotion) {
+                sfx.play('promote');
+            } else if (move.castling) {
+                sfx.play('castle');
+            } else if (move.captured) {
+                sfx.play('capture');
+            } else {
+                sfx.play('move');
+            }
+        }
+<!-- ... existing code ... -->
+        function closePromotionModal() {
+            const modal = document.getElementById('promotionModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingPromotionMoves = null;
+        }
+
+        function cancelPromotion() {
+            closePromotionModal();
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            renderBoard();
+            showToast('已取消兵升變');
+        }
+<!-- ... existing code ... -->
+        // 悔棋功能
+        function undoMove() {
+            if (engine.history.length === 0) return;
+            if (gameSettings.mode === 'ai' && isAIThinking) return;
+
+            closePromotionModal();
+
+            // AI 模式下一次退回兩步（玩家與電腦各一步），雙人模式固定退回一步
+            let steps = 1;
+            if (gameSettings.mode === 'ai' && engine.history.length >= 2 && engine.turn === gameSettings.playerColor) {
+                steps = 2;
+            }
+
+            for (let i = 0; i < steps; i++) {
+                if (engine.history.length > 0) {
+                    const last = engine.history.pop();
+                    engine.restoreState(last.state);
+                    engine.moveLog.pop();
+                }
+            }
+
+            engine.gameOver = false;
+            engine.result = null;
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            isAIThinking = false;
+
+            renderBoard();
+            updateUI();
+            showToast('已悔棋');
+        }
+
+        // 強制重啟/解除卡死狀態保護
+        function forceResetGame() {
+            closePromotionModal();
+            closeGameOverModal();
+            stopTimer();
+            engine.reset();
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            pendingPromotionMoves = null;
+            isAIThinking = false;
+            document.getElementById('aiThinkingBadge').classList.add('hidden');
+            timers = { w: gameSettings.timeControl, b: gameSettings.timeControl };
+            renderBoard();
+            updateUI();
+            showToast('已強制重啟對局並清除所有暫存狀態');
+
+            if (gameSettings.mode === 'ai' && gameSettings.playerColor === 'b') {
+                if (gameSettings.timeControl > 0) startTimer();
+                triggerAIMove();
+            }
+        }
+<!-- ... existing code ... -->
+            closeNewGameModal();
+            closePromotionModal();
+            closeGameOverModal();
+            stopTimer();
+            engine.reset();
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            pendingPromotionMoves = null;
+            isAIThinking = false;
+            document.getElementById('aiThinkingBadge').classList.add('hidden');
+
+            timers = { w: gameSettings.timeControl, b: gameSettings.timeControl };
+            boardFlipped = (gameSettings.mode === 'ai' && gameSettings.playerColor === 'b');
+<!-- ... existing code ... -->
